@@ -1,6 +1,21 @@
 # JanusQueue
 
-A production-grade, thread-safe **Durable Double-Ended Priority Queue (DEPQ)** featuring $O(1)$ min/max inspection, $O(\log N)$ min/max extraction, arbitrary key mutations in $O(\log N)$ time, append-only Write-Ahead Logging (WAL) with crash recovery, and a serverless interactive GUI dashboard.
+[![CI](https://github.com/amansingh1426/janus-queue/actions/workflows/ci.yml/badge.svg)](https://github.com/amansingh1426/janus-queue/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+Inspect both ends of a priority queue and replay local state after restart. Run `python app.py`, then open http://localhost:8000. Treat the public dashboard as a disposable demo. Serverless /tmp is instance-local and can disappear between invocations.
+
+```mermaid
+flowchart TD
+    Dashboard --> API
+    API --> Queue
+    Queue --> Heap
+    Queue --> Storage[Log and snapshots]
+```
+
+[Verification guide](docs/verification.md)
+
+
+A thread-safe **Durable Double-Ended Priority Queue (DEPQ)** featuring $O(1)$ min/max inspection, $O(\log N)$ min/max extraction, arbitrary key mutations in $O(\log N)$ time, append-only Write-Ahead Logging (WAL) with crash recovery, and a serverless interactive GUI dashboard.
 
 > JanusQueue provides double-ended priority access with durable persistence, combining an indexed Min-Max Heap in memory with atomic file-system journaling and a zero-dependency web interface.
 
@@ -14,7 +29,7 @@ High-throughput backend systems, medical triage networks, packet schedulers, and
 
 **JanusQueue** is an independent, end-to-end engineered solution designed to solve dual-extremum prioritization and persistence challenges. Built from first principles in Python, it integrates an array-backed **Min-Max Heap** with an internal **position index map**, achieving $O(1)$ peek access and $O(\log N)$ extractions, updates, and deletions for any arbitrary item ID.
 
-To guarantee durability across system crashes and sudden power failures, JanusQueue pairs the in-memory data structure with an append-only **Write-Ahead Log (WAL)** engine protected by CRC32 checksums, atomic snapshot compaction, and automatic startup recovery. The project includes a clean REST API and a real-time visual web dashboard built with vanilla web technologies, fully configured for serverless deployment on Vercel.
+To support recovery from interrupted writes, JanusQueue pairs the in-memory data structure with an append-only **Write-Ahead Log (WAL)** engine protected by CRC32 checksums, atomic snapshot compaction, and automatic startup recovery. The project includes a clean REST API and a real-time visual web dashboard built with vanilla web technologies, fully configured for serverless deployment on Vercel.
 
 ---
 
@@ -55,7 +70,7 @@ Building JanusQueue allowed me to implement an array-based min-max heap structur
 | **Frontend GUI** | Vanilla HTML5, CSS3 (CSS Variables, Flexbox/Grid), JavaScript (ES6+) |
 | **HTTP & Web Server**| Python `http.server`, `socketserver` (ThreadingMixIn) |
 | **Cloud Deployment** | Vercel (`@vercel/python` serverless function, static CDN) |
-| **Testing & Quality** | Python `unittest` framework (30 automated unit & concurrency tests) |
+| **Testing & Quality** | Python `unittest` framework (automated unit & concurrency tests) |
 
 ---
 
@@ -199,7 +214,7 @@ python3 run_demo.py
 ```
 
 ### Running Automated Unit Tests
-Run the automated test suite (30 test cases covering Min-Max heap invariants, WAL crash recovery, and thread concurrency):
+Run the automated test suite (test cases covering Min-Max heap invariants, WAL crash recovery, and thread concurrency):
 ```bash
 python3 -m unittest discover -s tests -v
 ```
@@ -278,3 +293,16 @@ CREATE INDEX idx_pq_priority ON persistent_priority_queue (priority ASC, seq ASC
 
 - **Live Demo**: [https://janus-queue.vercel.app/](https://janus-queue.vercel.app/)
 - **GitHub Repository**: [https://github.com/amansingh1426/janus-queue](https://github.com/amansingh1426/janus-queue)
+
+## License and contact
+
+[MIT](LICENSE) for original code. External models, data and media retain their own terms. [Aman Kumar Singh](https://github.com/amansingh1426) · [Report an issue](https://github.com/amansingh1426/janus-queue/issues)
+
+## Local heap benchmark
+
+Median microseconds per operation across five seeded runs of `python benchmark.py` in a shared Linux workspace. Numbers vary by machine and exclude disk and network overhead.
+
+| Items | Insert | Update | Delete | Extract min |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 1.27 | 1.99 | 1.73 | 4.72 |
+| 10,000 | 1.46 | 2.34 | 2.23 | 8.62 |
