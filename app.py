@@ -14,7 +14,7 @@ import os
 import socketserver
 import sys
 import threading
-import traceback
+import logging
 import urllib.parse
 from typing import Any, Dict, List, Optional
 
@@ -315,7 +315,8 @@ class AppRequestHandler(http.server.SimpleHTTPRequestHandler):
                 state = self.manager.get_state()
                 self._send_json(state)
             except Exception as e:
-                self._send_json({"error": str(e), "trace": traceback.format_exc()}, status=500)
+                logging.exception("Queue request failed")
+                self._send_json({"error": "Internal queue error"}, status=500)
         elif path == "/" or path == "":
             self.path = "/index.html"
             super().do_GET()
@@ -387,7 +388,8 @@ class AppRequestHandler(http.server.SimpleHTTPRequestHandler):
         except ValueError as e:
             self._send_json({"error": f"Validation Error: {str(e)}", "code": "INVALID_VALUE"}, status=400)
         except Exception as e:
-            self._send_json({"error": str(e), "trace": traceback.format_exc()}, status=500)
+            logging.exception("Queue request failed")
+            self._send_json({"error": "Internal queue error"}, status=500)
 
 
 def run_server(port: int = 8000, storage_dir: str = "./pq_data") -> None:
